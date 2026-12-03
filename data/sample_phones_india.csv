@@ -1,0 +1,121 @@
+brand,model_name,age_months,storage_gb,condition_score,price_inr
+Apple,iPhone 13,42,64,6.8,10461
+Samsung,Galaxy A54,16,512,8.2,58354
+OnePlus,OnePlus 12R,36,128,6.6,17291
+Xiaomi,Redmi Note 12,7,64,9.1,26441
+Realme,Realme 11 Pro,37,256,6.4,25918
+Google,Pixel 8,28,128,6.8,21391
+Apple,iPhone 15,2,512,9.2,66300
+Samsung,Galaxy M34,11,128,9.3,29467
+OnePlus,OnePlus 12R,7,128,10.0,32580
+Xiaomi,Redmi Note 12,40,512,6.8,46598
+Realme,Realme 11 Pro,36,64,7.4,11638
+Google,Pixel 8,37,64,7.1,10893
+Apple,iPhone 13,25,64,7.7,18507
+Samsung,Galaxy A54,16,128,9.7,27507
+OnePlus,OnePlus 12R,8,64,8.8,26410
+Xiaomi,Redmi Note 12,25,128,7.3,22464
+Realme,Realme 11 Pro,19,256,7.7,35348
+Google,Pixel 8,17,128,7.7,26557
+Apple,iPhone 15,42,256,6.4,27233
+Samsung,Galaxy M34,5,256,9.8,42022
+OnePlus,OnePlus 12R,27,128,8.9,23143
+Xiaomi,Redmi Note 12,38,64,6.8,11653
+Realme,Realme 11 Pro,31,128,7.1,19909
+Google,Pixel 8,37,256,6.6,29147
+Apple,iPhone 13,39,64,4.9,13044
+Samsung,Galaxy A54,10,512,7.6,62043
+OnePlus,OnePlus 12R,9,512,8.0,61422
+Xiaomi,Redmi Note 12,29,64,7.9,15442
+Realme,Realme 11 Pro,31,256,7.1,31231
+Google,Pixel 8,2,128,9.1,32640
+Apple,iPhone 15,19,128,8.7,27309
+Samsung,Galaxy M34,31,256,8.5,30935
+OnePlus,OnePlus 12R,18,64,8.2,19562
+Xiaomi,Redmi Note 12,8,128,9.4,29582
+Realme,Realme 11 Pro,14,256,8.2,38452
+Google,Pixel 8,35,64,6.1,11782
+Apple,iPhone 13,9,64,9.8,25050
+Samsung,Galaxy A54,21,128,9.3,25913
+OnePlus,OnePlus 12R,7,512,8.9,62230
+Xiaomi,Redmi Note 12,36,256,7.3,28799
+Realme,Realme 11 Pro,37,128,6.5,18091
+Google,Pixel 8,29,512,8.3,53437
+Apple,iPhone 15,14,256,7.6,40050
+Samsung,Galaxy M34,25,128,8.2,22496
+OnePlus,OnePlus 12R,17,256,8.4,37488
+Xiaomi,Redmi Note 12,37,128,6.6,16415
+Realme,Realme 11 Pro,42,256,6.4,26849
+Google,Pixel 8,23,128,7.2,23485
+Apple,iPhone 13,33,64,5.9,13558
+Samsung,Galaxy A54,38,128,5.4,16346
+OnePlus,OnePlus 12R,28,128,8.2,22327
+Xiaomi,Redmi Note 12,24,128,6.5,23018
+Realme,Realme 11 Pro,5,128,10.0,32475
+Google,Pixel 8,8,64,9.3,26605
+Apple,iPhone 15,10,64,9.1,26271
+Samsung,Galaxy M34,6,256,9.6,41314
+OnePlus,OnePlus 12R,8,256,8.5,40540
+Xiaomi,Redmi Note 12,2,128,10.0,32592
+Realme,Realme 11 Pro,12,128,8.2,28142
+Google,Pixel 8,27,128,7.5,21977
+Apple,iPhone 13,26,128,8.6,22948
+Samsung,Galaxy A54,20,128,7.6,23665
+OnePlus,OnePlus 12R,37,512,7.0,50378
+Xiaomi,Redmi Note 12,5,256,9.2,42235
+Realme,Realme 11 Pro,22,128,8.6,24189
+Google,Pixel 8,35,128,7.6,18824
+Apple,iPhone 15,13,256,7.7,39064
+Samsung,Galaxy M34,17,512,9.3,60906
+OnePlus,OnePlus 12R,17,256,7.4,36308
+Xiaomi,Redmi Note 12,28,128,6.8,20206
+Realme,Realme 11 Pro,18,128,7.9,24680
+Google,Pixel 8,18,128,8.8,27353
+Apple,iPhone 13,31,256,8.6,31443
+Samsung,Galaxy A54,2,128,8.8,32635
+OnePlus,OnePlus 12R,8,128,8.2,30155
+Xiaomi,Redmi Note 12,10,128,9.9,28590
+Realme,Realme 11 Pro,25,64,8.3,18347
+Google,Pixel 8,21,64,9.2,19726
+Apple,iPhone 15,35,512,6.4,50380
+Samsung,Galaxy M34,8,256,8.8,43418
+OnePlus,OnePlus 12R,37,128,6.5,18071
+Xiaomi,Redmi Note 12,23,512,7.2,53973
+Realme,Realme 11 Pro,34,512,6.9,52365
+Google,Pixel 8,5,512,8.3,63371
+Apple,iPhone 13,4,128,9.1,33862
+Samsung,Galaxy A54,18,128,8.1,24991
+OnePlus,OnePlus 12R,29,128,7.6,20943
+Xiaomi,Redmi Note 12,11,64,9.4,23860
+Realme,Realme 11 Pro,37,64,6.5,11040
+Google,Pixel 8,25,128,8.0,22684
+Apple,iPhone 15,17,64,7.7,22575
+Samsung,Galaxy M34,28,128,7.4,19433
+OnePlus,OnePlus 12R,17,128,9.5,26803
+Xiaomi,Redmi Note 12,28,512,8.0,55426
+Realme,Realme 11 Pro,28,256,7.2,32998
+Google,Pixel 8,8,256,9.9,41001
+Apple,iPhone 13,16,512,8.6,59769
+Samsung,Galaxy A54,21,128,8.1,25983
+OnePlus,OnePlus 12R,27,128,7.4,22026
+Xiaomi,Redmi Note 12,19,512,7.6,56776
+Realme,Realme 11 Pro,36,128,7.0,16880
+Google,Pixel 8,18,512,6.4,56834
+Apple,iPhone 15,4,128,8.8,32892
+Samsung,Galaxy M34,22,128,7.2,23279
+OnePlus,OnePlus 12R,26,128,7.6,22475
+Xiaomi,Redmi Note 12,29,64,6.0,14071
+Realme,Realme 11 Pro,14,64,6.9,22055
+Google,Pixel 8,23,64,7.2,19625
+Apple,iPhone 13,21,256,7.7,37088
+Samsung,Galaxy A54,27,512,7.0,54083
+OnePlus,OnePlus 12R,26,128,7.1,21535
+Xiaomi,Redmi Note 12,37,256,6.5,27855
+Realme,Realme 11 Pro,39,64,6.0,9048
+Google,Pixel 8,30,64,6.0,14394
+Apple,iPhone 15,12,128,8.4,30881
+Samsung,Galaxy M34,41,128,7.8,17017
+OnePlus,OnePlus 12R,17,64,8.3,21613
+Xiaomi,Redmi Note 12,3,128,9.4,33586
+Realme,Realme 11 Pro,6,128,8.3,31376
+Google,Pixel 8,14,64,8.0,22430

@@ -1,0 +1,30 @@
+[project]
+name = "phone-price-estimator"
+version = "0.1.0"
+description = "Used Phone Price Estimator with Dual-Solver Linear Regression (Normal Equations + Lipschitz Batch GD)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "plotly>=5.24",
+    "scipy>=1.14",
+    "streamlit>=1.41",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
