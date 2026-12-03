@@ -13,6 +13,10 @@ def test_app_startup_and_estimate_form_submission() -> None:
 
     at.number_input(key="input_age").set_value(24.0)
     at.number_input(key="input_storage").set_value(256.0)
+    at.selectbox(key="select_phone_model").set_value("Apple · iPhone 15 Pro").run()
+    at.selectbox(key="insp_screen").set_value("Minor Scratches")
+    at.multiselect(key="insp_faults").select("Front / Rear Camera Issue")
+    at.checkbox(key="insp_box").set_value(True)
     at.form_submit_button[0].click().run()
     assert not at.exception
 

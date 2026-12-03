@@ -16,8 +16,8 @@ def test_load_default_indian_dataset() -> None:
     loaded = load_dataset("data/sample_phones_india.csv")
     assert loaded.feature_names == ["age_months", "storage_gb"]
     assert loaded.target_name == "price_inr"
-    assert loaded.quality.raw_row_count == 120
-    assert loaded.quality.valid_row_count == 120
+    assert loaded.quality.raw_row_count >= 500
+    assert loaded.quality.valid_row_count >= 500
     assert loaded.quality.dropped_nan_rows == 0
     assert loaded.quality.dropped_invalid_domain_rows == 0
 
@@ -26,6 +26,8 @@ def test_load_extended_features_mode() -> None:
     loaded = load_dataset("data/sample_phones_india.csv", include_extended=True)
     assert "age_months" in loaded.feature_names
     assert "storage_gb" in loaded.feature_names
+    assert "original_price_inr" in loaded.feature_names
+    assert "ram_gb" in loaded.feature_names
     assert "condition_score" in loaded.feature_names
     assert any(col.startswith("brand_") for col in loaded.feature_names)
 

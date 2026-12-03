@@ -535,6 +535,22 @@ def inject_greyparrot_theme() -> None:
             border-radius: 16px;
             padding: 1.15rem 1.25rem;
         }
+        /* Selected multiselect chips (green #B6FF3B background -> crisp black text & icon) */
+        span[data-baseweb="tag"] {
+            background-color: #B6FF3B !important;
+            color: #000000 !important;
+            border: 1px solid #8CE619 !important;
+            font-weight: 600 !important;
+        }
+        span[data-baseweb="tag"] *,
+        span[data-baseweb="tag"] span {
+            color: #000000 !important;
+        }
+        span[data-baseweb="tag"] svg,
+        span[data-baseweb="tag"] svg path {
+            fill: #000000 !important;
+            color: #000000 !important;
+        }
         </style>
         """,
         unsafe_allow_html=True,

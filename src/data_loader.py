@@ -228,9 +228,12 @@ def load_dataset(
             f"(age < 0, storage <= 0, or price <= 0) at original row indices [{preview}{suffix}]."
         )
 
-    # Drop exact duplicate rows on canonical columns (or full active record)
+    # Drop exact duplicate rows (preserve distinct models that share age/storage/price)
     before_dedup = len(work)
-    work = work.drop_duplicates(subset=list(REQUIRED_COLUMNS), keep="first").copy()
+    dedup_cols = list(REQUIRED_COLUMNS)
+    if {"brand", "model_name"}.issubset(work.columns):
+        dedup_cols = ["brand", "model_name", *REQUIRED_COLUMNS]
+    work = work.drop_duplicates(subset=dedup_cols, keep="first").copy()
     dropped_duplicate_rows = before_dedup - len(work)
 
     if len(work) == 0:
@@ -242,11 +245,12 @@ def load_dataset(
 
     feature_names: list[str] = ["age_months", "storage_gb"]
     if include_extended:
-        if "condition_score" in work.columns:
-            work["condition_score"] = _clean_numeric_series(work["condition_score"])
-            cond_std = work["condition_score"].std(ddof=0)
-            if work["condition_score"].notna().all() and cond_std > 1e-12:
-                feature_names.append("condition_score")
+        for opt_col in ("original_price_inr", "ram_gb", "condition_score"):
+            if opt_col in work.columns:
+                work[opt_col] = _clean_numeric_series(work[opt_col])
+                col_std = work[opt_col].std(ddof=0)
+                if work[opt_col].notna().all() and col_std > 1e-12:
+                    feature_names.append(opt_col)
         brand_col = "brand" if "brand" in work.columns else None
         if brand_col is not None:
             brands = work[brand_col].astype(str).str.strip()

@@ -3,7 +3,20 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from src.catalog import (
+    build_model_catalog_table,
+    get_model_labels,
+    lookup_model_profile,
+)
 from src.contracts import PredictionOutput, TrainingBundle
+from src.inspection import (
+    BODY_DELTAS,
+    FUNCTIONAL_FAULTS,
+    SCREEN_DELTAS,
+    WARRANTY_DELTAS,
+    DeviceInspection,
+    evaluate_cashify_inspection,
+)
 from src.pipeline import predict_listing
 from src.ui.charts import (
     build_3d_regression_figure,
@@ -73,6 +86,46 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
         st.session_state["pending_phone_preset"] = (84.0, 16.0, 5000.0)
         st.rerun()
 
+    model_labels = get_model_labels(df)
+    selected_model = "Custom / All Models"
+    model_profile: dict[str, object] | None = None
+    if model_labels:
+        selected_model = st.selectbox(
+            f"Phone Model Catalog ({len(df)} Listings · {len(model_labels)} Models)",
+            options=["Custom / All Models", *model_labels],
+            index=0,
+            key="select_phone_model",
+        )
+        if selected_model != st.session_state.get("_synced_phone_model"):
+            st.session_state["_synced_phone_model"] = selected_model
+            if selected_model != "Custom / All Models":
+                prof = lookup_model_profile(df, selected_model)
+                if prof is not None:
+                    if prof["original_price_inr"] is not None:
+                        st.session_state["input_orig_mrp"] = float(prof["original_price_inr"])
+                    if prof["ram_gb"] is not None:
+                        st.session_state["input_ram"] = float(prof["ram_gb"])
+                    if prof["storage_options"]:
+                        st.session_state["input_storage"] = float(prof["storage_options"][0])
+                    st.session_state["input_brand"] = str(prof["brand"])
+                    st.session_state["input_asking"] = float(
+                        round(float(prof["avg_resale_inr"]) / 100.0) * 100.0
+                    )
+        if selected_model != "Custom / All Models":
+            model_profile = lookup_model_profile(df, selected_model)
+            if model_profile is not None:
+                mrp_val = model_profile["original_price_inr"]
+                mrp_str = _fmt_inr(float(mrp_val)) if mrp_val is not None else "N/A"
+                avg_str = _fmt_inr(float(model_profile["avg_resale_inr"]))
+                ram_str = f"{model_profile['ram_gb']} GB" if model_profile["ram_gb"] else "N/A"
+                yr_str = str(model_profile["release_year"] or "N/A")
+                cnt_str = str(model_profile["listing_count"])
+                st.caption(
+                    f"Catalog specs -> Original Launch Price: {mrp_str} · "
+                    f"Avg Market Resale: {avg_str} · RAM: {ram_str} · "
+                    f"Year: {yr_str} · Sample Size: {cnt_str} listings"
+                )
+
     with st.form(key="estimate_form"):
         c1, c2, c3 = st.columns(3)
         with c1:
@@ -110,14 +163,40 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
             )
 
         extra_features: dict[str, float] = {}
-        ext_cols = []
-        if "condition_score" in bundle.dataset.feature_names:
-            ext_cols.append("condition_score")
         brand_feats = [f for f in bundle.dataset.feature_names if f.startswith("brand_")]
-        if ext_cols or brand_feats:
-            ec1, ec2 = st.columns(2)
-            if "condition_score" in bundle.dataset.feature_names:
+        has_mrp = "original_price_inr" in bundle.dataset.feature_names
+        has_ram = "ram_gb" in bundle.dataset.feature_names
+        has_cond = "condition_score" in bundle.dataset.feature_names
+        has_brand = bool(brand_feats and "brand" in df.columns)
+
+        if has_mrp or has_ram or has_cond or has_brand:
+            ec1, ec2, ec3, ec4 = st.columns(4)
+            if has_mrp:
                 with ec1:
+                    extra_features["original_price_inr"] = float(
+                        st.number_input(
+                            "Original Launch Price (MRP ₹)",
+                            min_value=3000.0,
+                            max_value=500000.0,
+                            value=float(round(df["original_price_inr"].median(), 0)),
+                            step=1000.0,
+                            key="input_orig_mrp",
+                        )
+                    )
+            if has_ram:
+                with ec2:
+                    extra_features["ram_gb"] = float(
+                        st.number_input(
+                            "RAM (GB)",
+                            min_value=1.0,
+                            max_value=32.0,
+                            value=float(round(df["ram_gb"].median(), 0)),
+                            step=2.0,
+                            key="input_ram",
+                        )
+                    )
+            if has_cond:
+                with ec3:
                     extra_features["condition_score"] = float(
                         st.slider(
                             "Condition Score (1–10)",
@@ -128,9 +207,9 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
                             key="input_condition",
                         )
                     )
-            if brand_feats and "brand" in df.columns:
+            if has_brand:
                 brand_choices = sorted(df["brand"].astype(str).str.strip().unique().tolist())
-                with ec2:
+                with ec4:
                     selected_brand = st.selectbox(
                         "Device Brand",
                         options=brand_choices,
@@ -146,6 +225,60 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
                 for bf in brand_feats:
                     extra_features[bf] = 1.0 if bf == target_col else 0.0
 
+        with st.expander(
+            "Cashify-Style 7-Point Device Inspection (Screen, Body, Battery, Warranty & Faults)",
+            expanded=True,
+        ):
+            ic1, ic2, ic3 = st.columns(3)
+            with ic1:
+                powers_on = st.checkbox(
+                    "Phone Powers On Normally",
+                    value=True,
+                    key="insp_powers_on",
+                )
+                screen_cond = st.selectbox(
+                    "Screen & Display",
+                    options=list(SCREEN_DELTAS.keys()),
+                    index=0,
+                    key="insp_screen",
+                )
+            with ic2:
+                body_cond = st.selectbox(
+                    "Body & Frame Condition",
+                    options=list(BODY_DELTAS.keys()),
+                    index=0,
+                    key="insp_body",
+                )
+                battery_pct = int(
+                    st.slider(
+                        "Battery Health (%)",
+                        min_value=50,
+                        max_value=100,
+                        value=85,
+                        step=1,
+                        key="insp_battery",
+                    )
+                )
+            with ic3:
+                warranty_status = st.selectbox(
+                    "Warranty & Invoice",
+                    options=list(WARRANTY_DELTAS.keys()),
+                    index=2,
+                    key="insp_warranty",
+                )
+                ac1, ac2 = st.columns(2)
+                has_box = ac1.checkbox("Original Box", value=False, key="insp_box")
+                has_charger = ac2.checkbox("Fast Charger", value=False, key="insp_charger")
+
+            fault_labels = {v[0]: k for k, v in FUNCTIONAL_FAULTS.items()}
+            selected_fault_labels = st.multiselect(
+                "Functional / Hardware Issues (leave empty if all work)",
+                options=list(fault_labels.keys()),
+                default=[],
+                key="insp_faults",
+            )
+            selected_faults = tuple(fault_labels[lbl] for lbl in selected_fault_labels)
+
         submitted = st.form_submit_button("Estimate Fair Price", type="primary")
 
     prediction: PredictionOutput = predict_listing(
@@ -155,18 +288,44 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
         extra_features=extra_features or None,
         asking_price=asking_val if asking_val > 0 else None,
     )
+    inspection = DeviceInspection(
+        powers_on=powers_on,
+        screen_condition=screen_cond,
+        body_condition=body_cond,
+        battery_health_pct=battery_pct,
+        warranty_status=warranty_status,
+        has_original_box=has_box,
+        has_original_charger=has_charger,
+        faults=selected_faults,
+    )
+    breakdown = evaluate_cashify_inspection(prediction.clamped_price_method1, inspection)
+    adjusted_verdict: str | None = None
+    if asking_val > 0:
+        thresh = 0.5 * bundle.method1.rmse
+        if asking_val < breakdown.adjusted_price_inr - thresh:
+            adjusted_verdict = "Good Deal"
+        elif asking_val > breakdown.adjusted_price_inr + thresh:
+            adjusted_verdict = "Overpriced"
+        else:
+            adjusted_verdict = "Fair Price"
+
     if submitted:
         st.toast(
-            f"Estimated fair price: {_fmt_inr(prediction.clamped_price_method1)}",
+            f"Adjusted resale quote: {_fmt_inr(breakdown.adjusted_price_inr)} "
+            f"({breakdown.device_grade})",
             icon="✅",
         )
     st.session_state["last_query"] = (
         age_val,
         storage_val,
-        prediction.clamped_price_method1,
+        breakdown.adjusted_price_inr,
     )
 
-    query_parts = [f"Age: {age_val:g} mo", f"Storage: {storage_val:g} GB"]
+    query_parts = [
+        f"Age: {age_val:g} mo",
+        f"Storage: {storage_val:g} GB",
+        f"Grade: {breakdown.device_grade}",
+    ]
     if "condition_score" in extra_features:
         query_parts.append(f"Condition: {extra_features['condition_score']:g}/10")
     if brand_feats and "input_brand" in st.session_state:
@@ -180,12 +339,13 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
         st.markdown(
             f"""
             <div class="gp-card-lime">
-                <div class="gp-label">Method 1 · Normal Eq / SVD</div>
+                <div class="gp-label">Cashify-Style Resale Quote</div>
                 <div class="gp-value gp-value-lime">
-                    {_fmt_inr(prediction.clamped_price_method1)}
+                    {_fmt_inr(breakdown.adjusted_price_inr)}
                 </div>
                 <div style="color:#9CA3AF;font-size:0.8rem;margin-top:0.3rem;">
-                    Raw linear output: {_fmt_inr(prediction.raw_price_method1)}
+                    Base OLS (M1): {_fmt_inr(prediction.clamped_price_method1)} ·
+                    Net inspection: {_fmt_inr(breakdown.net_adjustment_inr)}
                 </div>
             </div>
             """,
@@ -200,12 +360,12 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
         m2_sub = (
             "Exceeded stability threshold"
             if bundle.method2.diverged
-            else f"Raw linear output: {_fmt_inr(prediction.raw_price_method2)}"
+            else f"Base M1 vs M2 gap: {_fmt_inr(prediction.prediction_gap)}"
         )
         st.markdown(
             f"""
             <div class="gp-card-violet">
-                <div class="gp-label">Method 2 · Batch Gradient Descent</div>
+                <div class="gp-label">Base Model · Batch Gradient Descent</div>
                 <div class="gp-value gp-value-violet">{m2_display}</div>
                 <div style="color:#9CA3AF;font-size:0.8rem;margin-top:0.3rem;">
                     {m2_sub}
@@ -216,36 +376,34 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
         )
     with k3:
         verdict_html = ""
-        if prediction.deal_verdict:
+        if adjusted_verdict:
             v_cls = (
                 "gp-badge-agree"
-                if prediction.deal_verdict == "Good Deal"
+                if adjusted_verdict == "Good Deal"
                 else (
                     "gp-badge-danger"
-                    if prediction.deal_verdict == "Overpriced"
+                    if adjusted_verdict == "Overpriced"
                     else "gp-badge-info"
                 )
             )
-            verdict_html = f"<span class='gp-badge {v_cls}'>{prediction.deal_verdict}</span>"
-        gap_str = (
-            "N/A (GD diverged)"
-            if bundle.method2.diverged
-            else _fmt_inr(prediction.prediction_gap)
-        )
+            verdict_html = f"<span class='gp-badge {v_cls}'>{adjusted_verdict}</span>"
         asking_delta_html = ""
         if asking_val > 0:
-            diff = asking_val - prediction.clamped_price_method1
+            diff = asking_val - breakdown.adjusted_price_inr
             rel_word = "above" if diff > 0 else "below"
-            asking_delta_html = f" · Asking is {_fmt_inr(abs(diff))} {rel_word} estimate"
+            asking_delta_html = (
+                f"Asking is {_fmt_inr(abs(diff))} {rel_word} adjusted quote"
+            )
         st.markdown(
             f"""
             <div class="gp-card">
-                <div class="gp-label">Solver Agreement & Verdict</div>
+                <div class="gp-label">Grade, Sync &amp; Deal Verdict</div>
                 <div style="margin:0.35rem 0;">
                     {_status_badge_html(bundle.comparison.status)} &nbsp; {verdict_html}
                 </div>
                 <div style="color:#94A3B8;font-size:0.8rem;">
-                    Prediction gap: {gap_str}{asking_delta_html}
+                    {breakdown.device_grade}
+                    {(' · ' + asking_delta_html) if asking_delta_html else ''}
                 </div>
             </div>
             """,
@@ -256,6 +414,7 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
         build_valuation_gauge_figure(
             prediction,
             asking_val if asking_val > 0 else None,
+            adjusted_price=breakdown.adjusted_price_inr,
         ),
         use_container_width=True,
     )
@@ -263,12 +422,22 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
     m1 = bundle.method1
     age_contrib = m1.coefficients.get("age_months", 0.0) * age_val
     stor_contrib = m1.coefficients.get("storage_gb", 0.0) * storage_val
-    other_contrib = prediction.raw_price_method1 - m1.intercept - age_contrib - stor_contrib
     b1, b2, b3, b4 = st.columns(4)
     b1.metric("Base Value (β₀)", _fmt_inr(m1.intercept))
     b2.metric("Age Depreciation", _fmt_inr(age_contrib))
     b3.metric("Storage Premium", _fmt_inr(stor_contrib))
-    b4.metric("Extended Adjustment", _fmt_inr(other_contrib))
+    b4.metric("7-Point Inspection Net", _fmt_inr(breakdown.net_adjustment_inr))
+
+    with st.expander("7-Point Inspection Breakdown (Itemized ₹ Impact)", expanded=False):
+        insp_rows = [
+            {
+                "Evaluation Pillar": item.category,
+                "Selected Condition": item.detail,
+                "Impact (₹)": item.delta_inr,
+            }
+            for item in breakdown.items
+        ]
+        st.dataframe(pd.DataFrame(insp_rows), use_container_width=True, hide_index=True)
 
     if prediction.pi_lower is not None and prediction.pi_upper is not None:
         st.info(
@@ -498,6 +667,14 @@ def _render_data_tab(bundle: TrainingBundle, dataset_key: str) -> None:
 
     st.markdown("**Sanitized Training Dataset**")
     st.dataframe(bundle.dataset.df, use_container_width=True, height=280)
+
+    catalog_df = build_model_catalog_table(bundle.dataset.df)
+    if not catalog_df.empty:
+        with st.expander(
+            f"Phone Model Catalog Summary ({len(catalog_df)} Models · Original MRP vs. Resale)",
+            expanded=False,
+        ):
+            st.dataframe(catalog_df, use_container_width=True, hide_index=True)
 
     st.markdown("**Add Phone Record Live (Appends & Retrains Immediately)**")
     with st.form(key="add_record_form"):

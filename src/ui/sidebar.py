@@ -37,7 +37,7 @@ def render_sidebar() -> SidebarConfig:
             unsafe_allow_html=True,
         )
         dataset_options = [
-            "Default Indian Phones (120 rows)",
+            "Default Indian Phones (549 rows)",
             "Kaggle Refurbished Phones (Adapter)",
             "Upload Custom CSV",
         ]
@@ -58,7 +58,7 @@ def render_sidebar() -> SidebarConfig:
         elif stress_mode == "collinear" and COLLINEAR_FIXTURE_PATH.exists():
             source = COLLINEAR_FIXTURE_PATH
             st.warning("Stress Lab active: Near-Collinear fixture loaded.")
-        elif dataset_label == "Default Indian Phones (120 rows)":
+        elif dataset_label == "Default Indian Phones (549 rows)":
             source = DEFAULT_SAMPLE_PATH
         elif dataset_label == "Kaggle Refurbished Phones (Adapter)":
             if KAGGLE_SAMPLE_PATH.exists():
@@ -123,10 +123,10 @@ def render_sidebar() -> SidebarConfig:
         st.divider()
         st.markdown("**Feature & Quality Pipeline**")
         include_extended = st.toggle(
-            "Include Extended Features",
-            value=False,
+            "Include Extended Features (Model MRP, RAM, Condition, Brand)",
+            value=True,
             key="toggle_extended",
-            help="Keep OFF to view Problem 9's pure age + storage formula first.",
+            help="Toggle OFF to view Problem 9's pure age + storage formula.",
         )
         exclude_outliers = st.toggle(
             "Exclude Detected Outliers (MAD > 3.5)",
