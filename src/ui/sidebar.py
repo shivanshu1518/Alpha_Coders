@@ -27,6 +27,8 @@ class SidebarConfig:
     max_iter: int
     run_bonus: bool
     stress_mode: str | None
+    pricing_mode: str
+    monthly_dep_pct: float
 
 
 def render_sidebar() -> SidebarConfig:
@@ -37,7 +39,7 @@ def render_sidebar() -> SidebarConfig:
             unsafe_allow_html=True,
         )
         dataset_options = [
-            "Default Indian Phones (549 rows)",
+            "Default Indian Phones (576 rows)",
             "Kaggle Refurbished Phones (Adapter)",
             "Upload Custom CSV",
         ]
@@ -58,7 +60,7 @@ def render_sidebar() -> SidebarConfig:
         elif stress_mode == "collinear" and COLLINEAR_FIXTURE_PATH.exists():
             source = COLLINEAR_FIXTURE_PATH
             st.warning("Stress Lab active: Near-Collinear fixture loaded.")
-        elif dataset_label == "Default Indian Phones (549 rows)":
+        elif dataset_label == "Default Indian Phones (576 rows)":
             source = DEFAULT_SAMPLE_PATH
         elif dataset_label == "Kaggle Refurbished Phones (Adapter)":
             if KAGGLE_SAMPLE_PATH.exists():
@@ -119,6 +121,34 @@ def render_sidebar() -> SidebarConfig:
                         }
                 except DataLoadError as exc:
                     st.error(str(exc))
+
+        st.divider()
+        st.markdown("**Depreciation Model**")
+        pricing_mode = st.selectbox(
+            "Valuation Formula",
+            options=[
+                "Percentage Depreciation (%/month · Recommended)",
+                "Flat Linear OLS (₹/month)",
+            ],
+            index=0,
+            key="pricing_mode",
+            help=(
+                "Percentage mode deducts a % of remaining value each month (e.g. 2%/mo), "
+                "keeping budget/keypad phones accurate instead of hitting ₹0."
+            ),
+        )
+        monthly_dep_pct = 2.0
+        if pricing_mode.startswith("Percentage"):
+            monthly_dep_pct = float(
+                st.slider(
+                    "Monthly Depreciation Rate (%)",
+                    min_value=0.5,
+                    max_value=5.0,
+                    value=2.0,
+                    step=0.25,
+                    key="monthly_dep_pct",
+                )
+            )
 
         st.divider()
         st.markdown("**Feature & Quality Pipeline**")
@@ -187,4 +217,6 @@ def render_sidebar() -> SidebarConfig:
         max_iter=max_iter,
         run_bonus=run_bonus,
         stress_mode=stress_mode,
+        pricing_mode=pricing_mode,
+        monthly_dep_pct=monthly_dep_pct,
     )

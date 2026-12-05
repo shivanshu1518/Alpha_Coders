@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from src.data_loader import DataLoadError, load_dataset
+from src.percentage_model import train_log_percentage_solvers
 from src.pipeline import train_and_compare
 from src.ui.sidebar import render_sidebar
 from src.ui.tabs import render_tabs
@@ -14,7 +15,16 @@ def _apply_pending_presets() -> None:
     """Apply Stress Lab or quick phone presets before widgets instantiate."""
     phone_preset = st.session_state.pop("pending_phone_preset", None)
     if phone_preset is not None:
-        age_p, stor_p, ask_p = phone_preset
+        age_p, stor_p, ask_p, mrp_p, model_p, brand_p, ram_p = phone_preset
+        if model_p:
+            st.session_state["select_phone_model"] = str(model_p)
+            st.session_state["_synced_phone_model"] = str(model_p)
+        if brand_p:
+            st.session_state["input_brand"] = str(brand_p)
+        if mrp_p is not None:
+            st.session_state["input_orig_mrp"] = float(mrp_p)
+        if ram_p is not None:
+            st.session_state["input_ram"] = float(ram_p)
         st.session_state["input_age"] = float(age_p)
         st.session_state["input_storage"] = float(stor_p)
         st.session_state["input_asking"] = float(ask_p)
@@ -168,6 +178,12 @@ def main() -> None:
             max_iter=cfg.max_iter,
             run_bonus=cfg.run_bonus,
         )
+        log_bundle = train_log_percentage_solvers(
+            bundle.dataset,
+            standardize=cfg.standardize,
+            learning_rate=None if cfg.auto_lr else cfg.manual_lr,
+            max_iter=cfg.max_iter,
+        )
     except DataLoadError as exc:
         _render_hero_banner()
         st.error(f"Dataset Ingestion Guardrail: {exc}")
@@ -182,13 +198,20 @@ def main() -> None:
         st.error(f"Unexpected pipeline error handled safely: {exc}")
         return
 
+    use_pct = cfg.pricing_mode.startswith("Percentage")
     _render_hero_banner(
         n_rows=bundle.dataset.quality.valid_row_count,
-        r2_val=bundle.method1.r2,
-        status=bundle.comparison.status,
-        iters=bundle.method2.iterations,
+        r2_val=log_bundle.method1_log.r2 if use_pct else bundle.method1.r2,
+        status=log_bundle.comparison_log.status if use_pct else bundle.comparison.status,
+        iters=log_bundle.method2_log.iterations if use_pct else bundle.method2.iterations,
     )
-    render_tabs(bundle, dataset_key)
+    render_tabs(
+        bundle,
+        dataset_key,
+        pricing_mode=cfg.pricing_mode,
+        monthly_dep_pct=cfg.monthly_dep_pct,
+        log_bundle=log_bundle,
+    )
 
 
 if __name__ == "__main__":

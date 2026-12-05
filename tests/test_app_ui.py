@@ -57,7 +57,13 @@ def test_app_extended_mode_and_live_record_addition() -> None:
     at.button(key="preset_flagship").click().run()
     assert not at.exception
 
+    at.button(key="preset_nokia").click().run()
+    assert not at.exception
+
     at.button(key="preset_clamp").click().run()
+    assert not at.exception
+
+    at.selectbox(key="pricing_mode").set_value("Flat Linear OLS (₹/month)").run()
     assert not at.exception
 
     at.toggle(key="toggle_exclude_outliers").set_value(True).run()

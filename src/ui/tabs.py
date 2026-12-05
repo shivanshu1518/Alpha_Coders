@@ -17,6 +17,10 @@ from src.inspection import (
     DeviceInspection,
     evaluate_cashify_inspection,
 )
+from src.percentage_model import (
+    LogPercentageBundle,
+    predict_percentage_depreciation,
+)
 from src.pipeline import predict_listing
 from src.ui.charts import (
     build_3d_regression_figure,
@@ -44,7 +48,14 @@ def _fmt_inr(val: float) -> str:
     return f"₹{val:,.2f}"
 
 
-def render_tabs(bundle: TrainingBundle, dataset_key: str) -> None:
+def render_tabs(
+    bundle: TrainingBundle,
+    dataset_key: str,
+    *,
+    pricing_mode: str = "Percentage Depreciation (%/month · Recommended)",
+    monthly_dep_pct: float = 2.0,
+    log_bundle: LogPercentageBundle | None = None,
+) -> None:
     """Render the 4-tab Streamlit evaluation workspace."""
     tab1, tab2, tab3, tab4 = st.tabs(
         [
@@ -56,7 +67,12 @@ def render_tabs(bundle: TrainingBundle, dataset_key: str) -> None:
     )
 
     with tab1:
-        _render_estimate_tab(bundle)
+        _render_estimate_tab(
+            bundle,
+            pricing_mode=pricing_mode,
+            monthly_dep_pct=monthly_dep_pct,
+            log_bundle=log_bundle,
+        )
 
     with tab2:
         _render_compare_tab(bundle)
@@ -68,22 +84,73 @@ def render_tabs(bundle: TrainingBundle, dataset_key: str) -> None:
         _render_data_tab(bundle, dataset_key)
 
 
-def _render_estimate_tab(bundle: TrainingBundle) -> None:
+def _render_estimate_tab(
+    bundle: TrainingBundle,
+    *,
+    pricing_mode: str = "Percentage Depreciation (%/month · Recommended)",
+    monthly_dep_pct: float = 2.0,
+    log_bundle: LogPercentageBundle | None = None,
+) -> None:
     df = bundle.dataset.df
     st.subheader("Single-Phone Fair Valuation")
 
-    p1, p2, p3, p4 = st.columns(4)
+    p1, p2, p3, p4, p5 = st.columns(5)
     if p1.button("Flagship · 12mo / 256GB", key="preset_flagship", use_container_width=True):
-        st.session_state["pending_phone_preset"] = (12.0, 256.0, 35000.0)
+        st.session_state["pending_phone_preset"] = (
+            12.0,
+            256.0,
+            65000.0,
+            89900.0,
+            "Custom / All Models",
+            "Apple",
+            8.0,
+        )
         st.rerun()
     if p2.button("Mid-Range · 18mo / 128GB", key="preset_mid", use_container_width=True):
-        st.session_state["pending_phone_preset"] = (18.0, 128.0, 22000.0)
+        st.session_state["pending_phone_preset"] = (
+            18.0,
+            128.0,
+            25000.0,
+            39999.0,
+            "Custom / All Models",
+            "OnePlus",
+            8.0,
+        )
         st.rerun()
     if p3.button("Budget · 36mo / 64GB", key="preset_budget", use_container_width=True):
-        st.session_state["pending_phone_preset"] = (36.0, 64.0, 12000.0)
+        st.session_state["pending_phone_preset"] = (
+            36.0,
+            64.0,
+            8500.0,
+            17999.0,
+            "Custom / All Models",
+            "Xiaomi",
+            4.0,
+        )
         st.rerun()
-    if p4.button("Clamp Test · 84mo / 16GB", key="preset_clamp", use_container_width=True):
-        st.session_state["pending_phone_preset"] = (84.0, 16.0, 5000.0)
+    if p4.button("Nokia Keypad · 3mo / ₹2.5K", key="preset_nokia", use_container_width=True):
+        st.session_state["pending_phone_preset"] = (
+            3.0,
+            1.0,
+            2200.0,
+            2499.0,
+            "Nokia · Nokia 110 4G (Keypad)"
+            if "Nokia · Nokia 110 4G (Keypad)" in get_model_labels(df)
+            else "Custom / All Models",
+            "Nokia",
+            1.0,
+        )
+        st.rerun()
+    if p5.button("Clamp Test · 84mo / 16GB", key="preset_clamp", use_container_width=True):
+        st.session_state["pending_phone_preset"] = (
+            84.0,
+            16.0,
+            5000.0,
+            15999.0,
+            "Custom / All Models",
+            "Xiaomi",
+            4.0,
+        )
         st.rerun()
 
     model_labels = get_model_labels(df)
@@ -176,10 +243,10 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
                     extra_features["original_price_inr"] = float(
                         st.number_input(
                             "Original Launch Price (MRP ₹)",
-                            min_value=3000.0,
+                            min_value=500.0,
                             max_value=500000.0,
                             value=float(round(df["original_price_inr"].median(), 0)),
-                            step=1000.0,
+                            step=100.0,
                             key="input_orig_mrp",
                         )
                     )
@@ -188,10 +255,10 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
                     extra_features["ram_gb"] = float(
                         st.number_input(
                             "RAM (GB)",
-                            min_value=1.0,
+                            min_value=0.0,
                             max_value=32.0,
                             value=float(round(df["ram_gb"].median(), 0)),
-                            step=2.0,
+                            step=1.0,
                             key="input_ram",
                         )
                     )
@@ -288,6 +355,27 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
         extra_features=extra_features or None,
         asking_price=asking_val if asking_val > 0 else None,
     )
+    use_pct_mode = pricing_mode.startswith("Percentage") and log_bundle is not None
+    orig_mrp_val = extra_features.get("original_price_inr")
+    pct_pred = (
+        predict_percentage_depreciation(
+            log_bundle,
+            age_months=age_val,
+            storage_gb=storage_val,
+            original_price_inr=orig_mrp_val,
+            monthly_rate_pct=monthly_dep_pct,
+            extra_features=extra_features or None,
+        )
+        if use_pct_mode and log_bundle is not None
+        else None
+    )
+
+    base_for_inspection = (
+        pct_pred.compound_price
+        if pct_pred is not None
+        else prediction.clamped_price_method1
+    )
+
     inspection = DeviceInspection(
         powers_on=powers_on,
         screen_condition=screen_cond,
@@ -298,10 +386,13 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
         has_original_charger=has_charger,
         faults=selected_faults,
     )
-    breakdown = evaluate_cashify_inspection(prediction.clamped_price_method1, inspection)
+    breakdown = evaluate_cashify_inspection(base_for_inspection, inspection)
     adjusted_verdict: str | None = None
     if asking_val > 0:
-        thresh = 0.5 * bundle.method1.rmse
+        if pct_pred is not None:
+            thresh = max(150.0, 0.08 * breakdown.adjusted_price_inr)
+        else:
+            thresh = 0.5 * bundle.method1.rmse
         if asking_val < breakdown.adjusted_price_inr - thresh:
             adjusted_verdict = "Good Deal"
         elif asking_val > breakdown.adjusted_price_inr + thresh:
@@ -321,7 +412,13 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
         breakdown.adjusted_price_inr,
     )
 
+    mode_tag = (
+        f"Mode: {monthly_dep_pct:.2f}%/mo Compound"
+        if pct_pred is not None
+        else "Mode: Flat Linear OLS"
+    )
     query_parts = [
+        mode_tag,
         f"Age: {age_val:g} mo",
         f"Storage: {storage_val:g} GB",
         f"Grade: {breakdown.device_grade}",
@@ -336,6 +433,11 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
 
     k1, k2, k3 = st.columns(3)
     with k1:
+        base_label = (
+            f"Base ({monthly_dep_pct:.2f}%/mo · {pct_pred.retention_pct:.1f}% left)"
+            if pct_pred is not None
+            else "Base OLS (M1)"
+        )
         st.markdown(
             f"""
             <div class="gp-card-lime">
@@ -344,7 +446,7 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
                     {_fmt_inr(breakdown.adjusted_price_inr)}
                 </div>
                 <div style="color:#9CA3AF;font-size:0.8rem;margin-top:0.3rem;">
-                    Base OLS (M1): {_fmt_inr(prediction.clamped_price_method1)} ·
+                    {base_label}: {_fmt_inr(base_for_inspection)} ·
                     Net inspection: {_fmt_inr(breakdown.net_adjustment_inr)}
                 </div>
             </div>
@@ -352,20 +454,40 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
             unsafe_allow_html=True,
         )
     with k2:
-        m2_display = (
-            "DIVERGED"
-            if bundle.method2.diverged
-            else _fmt_inr(prediction.clamped_price_method2)
-        )
-        m2_sub = (
-            "Exceeded stability threshold"
-            if bundle.method2.diverged
-            else f"Base M1 vs M2 gap: {_fmt_inr(prediction.prediction_gap)}"
-        )
+        if pct_pred is not None and log_bundle is not None:
+            m2_title = "Log-OLS Dual-Solver Benchmark"
+            m2_display = (
+                "DIVERGED"
+                if log_bundle.method2_log.diverged
+                else _fmt_inr(pct_pred.learned_log_price_m1)
+            )
+            log_gap = (
+                abs(pct_pred.learned_log_price_m1 - pct_pred.learned_log_price_m2)
+                if not log_bundle.method2_log.diverged
+                else 0.0
+            )
+            m2_sub = (
+                f"Learned market rate: {log_bundle.learned_monthly_pct:.2f}%/mo · "
+                f"M1 vs M2 gap: {_fmt_inr(log_gap)}"
+            )
+            sync_status = log_bundle.comparison_log.status
+        else:
+            m2_title = "Base Model · Batch Gradient Descent"
+            m2_display = (
+                "DIVERGED"
+                if bundle.method2.diverged
+                else _fmt_inr(prediction.clamped_price_method2)
+            )
+            m2_sub = (
+                "Exceeded stability threshold"
+                if bundle.method2.diverged
+                else f"Base M1 vs M2 gap: {_fmt_inr(prediction.prediction_gap)}"
+            )
+            sync_status = bundle.comparison.status
         st.markdown(
             f"""
             <div class="gp-card-violet">
-                <div class="gp-label">Base Model · Batch Gradient Descent</div>
+                <div class="gp-label">{m2_title}</div>
                 <div class="gp-value gp-value-violet">{m2_display}</div>
                 <div style="color:#9CA3AF;font-size:0.8rem;margin-top:0.3rem;">
                     {m2_sub}
@@ -399,7 +521,7 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
             <div class="gp-card">
                 <div class="gp-label">Grade, Sync &amp; Deal Verdict</div>
                 <div style="margin:0.35rem 0;">
-                    {_status_badge_html(bundle.comparison.status)} &nbsp; {verdict_html}
+                    {_status_badge_html(sync_status)} &nbsp; {verdict_html}
                 </div>
                 <div style="color:#94A3B8;font-size:0.8rem;">
                     {breakdown.device_grade}
@@ -410,23 +532,49 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
             unsafe_allow_html=True,
         )
 
+    active_pi_low = pct_pred.pi_lower if pct_pred is not None else prediction.pi_lower
+    active_pi_high = pct_pred.pi_upper if pct_pred is not None else prediction.pi_upper
+    active_pi_reason = (
+        pct_pred.pi_unavailable_reason
+        if pct_pred is not None
+        else prediction.pi_unavailable_reason
+    )
+    if pct_pred is not None and active_pi_low is not None and active_pi_high is not None:
+        active_pi_low *= breakdown.multiplier
+        active_pi_high *= breakdown.multiplier
+
     st.plotly_chart(
         build_valuation_gauge_figure(
             prediction,
             asking_val if asking_val > 0 else None,
             adjusted_price=breakdown.adjusted_price_inr,
+            pi_lower_override=active_pi_low,
+            pi_upper_override=active_pi_high,
         ),
         use_container_width=True,
     )
 
-    m1 = bundle.method1
-    age_contrib = m1.coefficients.get("age_months", 0.0) * age_val
-    stor_contrib = m1.coefficients.get("storage_gb", 0.0) * storage_val
-    b1, b2, b3, b4 = st.columns(4)
-    b1.metric("Base Value (β₀)", _fmt_inr(m1.intercept))
-    b2.metric("Age Depreciation", _fmt_inr(age_contrib))
-    b3.metric("Storage Premium", _fmt_inr(stor_contrib))
-    b4.metric("7-Point Inspection Net", _fmt_inr(breakdown.net_adjustment_inr))
+    if pct_pred is not None and log_bundle is not None:
+        b1, b2, b3, b4 = st.columns(4)
+        b1.metric(
+            "Original MRP",
+            _fmt_inr(orig_mrp_val) if orig_mrp_val else "Inferred from Log-OLS",
+        )
+        b2.metric(
+            f"Retention ({monthly_dep_pct:.2f}%/mo)",
+            f"{pct_pred.retention_pct:.1f}%",
+        )
+        b3.metric("Learned Log-OLS Rate", f"{log_bundle.learned_monthly_pct:.2f}% / mo")
+        b4.metric("7-Point Inspection Net", _fmt_inr(breakdown.net_adjustment_inr))
+    else:
+        m1 = bundle.method1
+        age_contrib = m1.coefficients.get("age_months", 0.0) * age_val
+        stor_contrib = m1.coefficients.get("storage_gb", 0.0) * storage_val
+        b1, b2, b3, b4 = st.columns(4)
+        b1.metric("Base Value (β₀)", _fmt_inr(m1.intercept))
+        b2.metric("Age Depreciation", _fmt_inr(age_contrib))
+        b3.metric("Storage Premium", _fmt_inr(stor_contrib))
+        b4.metric("7-Point Inspection Net", _fmt_inr(breakdown.net_adjustment_inr))
 
     with st.expander("7-Point Inspection Breakdown (Itemized ₹ Impact)", expanded=False):
         insp_rows = [
@@ -439,16 +587,26 @@ def _render_estimate_tab(bundle: TrainingBundle) -> None:
         ]
         st.dataframe(pd.DataFrame(insp_rows), use_container_width=True, hide_index=True)
 
-    if prediction.pi_lower is not None and prediction.pi_upper is not None:
-        st.info(
-            f"**95% Prediction Interval:** {_fmt_inr(prediction.pi_lower)} to "
-            f"{_fmt_inr(prediction.pi_upper)} (exact Student's t critical value, "
-            f"df = {len(df) - len(bundle.dataset.feature_names) - 1})."
+    if active_pi_low is not None and active_pi_high is not None:
+        pi_dof = (
+            log_bundle.dof
+            if pct_pred is not None and log_bundle is not None
+            else len(df) - len(bundle.dataset.feature_names) - 1
         )
-    elif prediction.pi_unavailable_reason:
-        st.warning(prediction.pi_unavailable_reason)
+        st.info(
+            f"**95% Prediction Interval:** {_fmt_inr(active_pi_low)} to "
+            f"{_fmt_inr(active_pi_high)} (exact Student's t critical value, "
+            f"df = {pi_dof})."
+        )
+    elif active_pi_reason:
+        st.warning(active_pi_reason)
 
-    for warn in prediction.warnings:
+    active_warnings = (
+        [w for w in prediction.warnings if "Negative Extrapolation" not in w]
+        if pct_pred is not None
+        else prediction.warnings
+    )
+    for warn in active_warnings:
         st.warning(warn)
 
     with st.expander("Batch CSV Valuation (Optional)"):

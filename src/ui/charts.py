@@ -19,21 +19,27 @@ def build_valuation_gauge_figure(
     asking_price: float | None,
     *,
     adjusted_price: float | None = None,
+    pi_lower_override: float | None = None,
+    pi_upper_override: float | None = None,
 ) -> go.Figure:
     """Interactive horizontal interval & deal-position meter for Tab 1."""
     est = adjusted_price if adjusted_price is not None else prediction.clamped_price_method1
-    base_est = prediction.clamped_price_method1
-    ratio = (est / base_est) if base_est > 1e-9 else 1.0
-    lo = (
-        max(0.0, prediction.pi_lower * ratio)
-        if prediction.pi_lower is not None
-        else max(0.0, est * 0.85)
-    )
-    hi = (
-        max(est, prediction.pi_upper * ratio)
-        if prediction.pi_upper is not None
-        else max(1000.0, est * 1.15)
-    )
+    if pi_lower_override is not None and pi_upper_override is not None:
+        lo = max(0.0, pi_lower_override)
+        hi = max(est, pi_upper_override)
+    else:
+        base_est = prediction.clamped_price_method1
+        ratio = (est / base_est) if base_est > 1e-9 else 1.0
+        lo = (
+            max(0.0, prediction.pi_lower * ratio)
+            if prediction.pi_lower is not None
+            else max(0.0, est * 0.85)
+        )
+        hi = (
+            max(est, prediction.pi_upper * ratio)
+            if prediction.pi_upper is not None
+            else max(1000.0, est * 1.15)
+        )
     span_max = max(hi, asking_price or 0.0, est, 1000.0) * 1.15
 
     fig = go.Figure()
