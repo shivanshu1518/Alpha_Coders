@@ -18,32 +18,97 @@ PALETTE = {
 }
 
 _PHONE_SPECS = [
-    ("128GB", "₹27.8K", 8, 18, 22, 0, "lime"),
-    ("256GB", "₹41.2K", 78, 12, 26, -4, "violet"),
-    ("64GB", "₹17.4K", 22, 68, 24, -8, "cyan"),
-    ("512GB", "₹54.9K", 86, 62, 28, -12, "lime"),
-    ("128GB", "₹24.5K", 48, 28, 30, -16, "violet"),
-    ("256GB", "₹38.0K", 62, 76, 25, -6, "lime"),
-    ("64GB", "₹15.2K", 14, 44, 29, -20, "violet"),
-    ("512GB", "₹49.1K", 36, 84, 23, -11, "cyan"),
+    ("iPhone 15 Pro", "₹82.4K", 6, 16, 24, 0, "lime", "#3B82F6", "#B6FF3B"),
+    ("Galaxy S24 Ultra", "₹78.5K", 80, 12, 28, -5, "violet", "#8B5CF6", "#22D3EE"),
+    ("OnePlus 12", "₹44.2K", 20, 68, 25, -9, "cyan", "#06B6D4", "#A78BFA"),
+    ("Pixel 9 Pro", "₹69.0K", 85, 62, 29, -13, "lime", "#10B981", "#B6FF3B"),
+    ("iPhone 14", "₹46.8K", 47, 24, 31, -17, "violet", "#6366F1", "#EC4899"),
+    ("Xiaomi 14", "₹42.5K", 62, 74, 26, -7, "lime", "#F59E0B", "#B6FF3B"),
+    ("Nothing (2)", "₹28.9K", 12, 42, 30, -21, "violet", "#8B5CF6", "#F4F4F8"),
+    ("Nokia 110 4G", "₹2.3K", 35, 82, 24, -11, "cyan", "#22D3EE", "#34D399"),
 ]
 
 
+def _realistic_phone_svg(wall_a: str, wall_b: str, uid: int) -> str:
+    """Render a realistic front OLED display + camera island SVG."""
+    return (
+        f"<svg viewBox='0 0 110 220' width='100%' height='100%' "
+        "xmlns='http://www.w3.org/2000/svg' style='display:block;border-radius:18px;'>"
+        "<defs>"
+        f"<linearGradient id='oled{uid}' x1='0%' y1='0%' x2='100%' y2='100%'>"
+        f"<stop offset='0%' stop-color='{wall_a}' stop-opacity='0.78'/>"
+        "<stop offset='52%' stop-color='#111322' stop-opacity='0.94'/>"
+        f"<stop offset='100%' stop-color='{wall_b}' stop-opacity='0.72'/>"
+        "</linearGradient>"
+        "<linearGradient id='sheen' x1='0%' y1='0%' x2='100%' y2='60%'>"
+        "<stop offset='0%' stop-color='#FFFFFF' stop-opacity='0.28'/>"
+        "<stop offset='45%' stop-color='#FFFFFF' stop-opacity='0.03'/>"
+        "<stop offset='100%' stop-color='#FFFFFF' stop-opacity='0'/>"
+        "</linearGradient>"
+        "</defs>"
+        # Outer titanium frame & inner screen
+        "<rect x='2' y='2' width='106' height='216' rx='20' fill='#1B1E2E' "
+        "stroke='rgba(255,255,255,0.34)' stroke-width='1.8'/>"
+        f"<rect x='7' y='7' width='96' height='206' rx='15' fill='url(#oled{uid})'/>"
+        # Dynamic island + status bar
+        "<rect x='37' y='13' width='36' height='8' rx='4' fill='#07080D'/>"
+        "<circle cx='65' cy='17' r='2' fill='#1E293B'/>"
+        # Lock screen clock & subtle widgets
+        "<text x='55' y='52' text-anchor='middle' fill='#F8FAFC' "
+        "font-family='sans-serif' font-size='18' font-weight='700' opacity='0.9'>09:41</text>"
+        "<rect x='18' y='66' width='74' height='22' rx='6' "
+        "fill='rgba(255,255,255,0.10)' stroke='rgba(255,255,255,0.16)' stroke-width='0.7'/>"
+        "<rect x='18' y='95' width='34' height='34' rx='8' fill='rgba(255,255,255,0.10)'/>"
+        "<rect x='58' y='95' width='34' height='34' rx='8' fill='rgba(255,255,255,0.10)'/>"
+        # Home indicator
+        "<rect x='36' y='203' width='38' height='3' rx='1.5' fill='rgba(255,255,255,0.55)'/>"
+        # Glass reflection sheen
+        "<polygon points='7,7 82,7 36,213 7,213' fill='url(#sheen)'/>"
+        "</svg>"
+    )
+
+
+def _realistic_phone_back_svg(uid: int) -> str:
+    """Render realistic rear frosted glass with triple-lens Pro camera module."""
+    return (
+        "<svg viewBox='0 0 110 220' width='100%' height='100%' "
+        "xmlns='http://www.w3.org/2000/svg' style='display:block;border-radius:18px;'>"
+        "<rect x='2' y='2' width='106' height='216' rx='20' fill='#181A27' "
+        "stroke='rgba(255,255,255,0.28)' stroke-width='1.8'/>"
+        "<rect x='6' y='6' width='98' height='208' rx='16' fill='#12141F'/>"
+        # Camera bump module
+        "<rect x='14' y='14' width='46' height='48' rx='12' fill='#1E2233' "
+        "stroke='rgba(255,255,255,0.22)' stroke-width='1'/>"
+        "<circle cx='27' cy='27' r='8' fill='#090A10' stroke='#475569' stroke-width='1.4'/>"
+        "<circle cx='27' cy='27' r='3.5' fill='#1D4ED8' opacity='0.75'/>"
+        "<circle cx='27' cy='49' r='8' fill='#090A10' stroke='#475569' stroke-width='1.4'/>"
+        "<circle cx='27' cy='49' r='3.5' fill='#312E81' opacity='0.8'/>"
+        "<circle cx='47' cy='38' r='8' fill='#090A10' stroke='#475569' stroke-width='1.4'/>"
+        "<circle cx='47' cy='38' r='3.5' fill='#0EA5E9' opacity='0.7'/>"
+        "<circle cx='48' cy='22' r='2.5' fill='#FEF3C7' opacity='0.85'/>"
+        f"<circle cx='55' cy='115' r='9' fill='rgba(255,255,255,0.08)' id='ring{uid}'/>"
+        "</svg>"
+    )
+
+
 def _build_3d_phones_stage_html() -> str:
-    """Build CSS 3D animated background with gliding smartphones and perspective grid."""
+    """Build CSS 3D animated background with realistic double-sided rotating phones."""
     phone_nodes: list[str] = []
-    for idx, (cap, price, x_pct, y_pct, dur_s, delay_s, accent) in enumerate(_PHONE_SPECS):
+    for idx, (model, price, x_pct, y_pct, dur_s, delay_s, accent, wa, wb) in enumerate(
+        _PHONE_SPECS
+    ):
         anim_name = "gpPhoneFloatA" if idx % 2 == 0 else "gpPhoneFloatB"
+        front_svg = _realistic_phone_svg(wa, wb, idx)
+        back_svg = _realistic_phone_back_svg(idx)
         phone_nodes.append(
             f"<div class='gp-bg-phone gp-accent-{accent}' "
             f"style='left:{x_pct}%;top:{y_pct}%;"
             f"animation:{anim_name} {dur_s}s linear {delay_s}s infinite;'>"
-            "<div class='gp-phone-body'>"
-            "<div class='gp-phone-notch'></div>"
-            "<div class='gp-phone-screen'></div>"
-            "<div class='gp-phone-cam'></div>"
+            "<div class='gp-phone-chassis'>"
+            f"<div class='gp-phone-face gp-phone-front'>{front_svg}</div>"
+            f"<div class='gp-phone-face gp-phone-back'>{back_svg}</div>"
             "</div>"
-            f"<div class='gp-phone-tag'>{cap} · {price}</div>"
+            f"<div class='gp-phone-tag'>{model} · {price}</div>"
             "</div>"
         )
 
@@ -56,7 +121,7 @@ def _build_3d_phones_stage_html() -> str:
 
 
 def inject_greyparrot_theme() -> None:
-    """Inject Greyparrot.ai-inspired Obsidian + Violet + Lime CSS & 3D moving phones."""
+    """Inject Greyparrot-inspired Obsidian + Violet + Lime CSS & 3D realistic phones."""
     st.markdown(
         """
         <style>
@@ -84,7 +149,7 @@ def inject_greyparrot_theme() -> None:
             background: transparent !important;
         }
         header[data-testid="stHeader"] {
-            background: rgba(9, 9, 13, 0.55) !important;
+            background: rgba(9, 9, 13, 0.58) !important;
             backdrop-filter: blur(8px);
             z-index: 5 !important;
         }
@@ -97,7 +162,6 @@ def inject_greyparrot_theme() -> None:
             z-index: 4 !important;
         }
 
-        /* Keep interactive foreground elements cleanly above the 3D background stage */
         .gp-hero,
         div[data-testid="stTabs"],
         div[data-testid="stForm"],
@@ -113,14 +177,14 @@ def inject_greyparrot_theme() -> None:
             z-index: 2;
         }
 
-        /* Full-viewport 3D background stage with moving phones & perspective conveyor grid */
+        /* Full-viewport 3D stage with realistic double-sided moving phones */
         .gp-bg-3d-stage {
             position: fixed;
             inset: 0;
             pointer-events: none;
             z-index: 0;
             overflow: hidden;
-            perspective: 1100px;
+            perspective: 1200px;
             perspective-origin: 55% 42%;
         }
         .gp-bg-grid {
@@ -145,85 +209,41 @@ def inject_greyparrot_theme() -> None:
 
         .gp-bg-phone {
             position: absolute;
-            width: 84px;
-            height: 162px;
+            width: 96px;
+            height: 192px;
             transform-style: preserve-3d;
-            opacity: 0.34;
+            opacity: 0.42;
         }
-        .gp-phone-body {
+        .gp-phone-chassis {
             position: relative;
             width: 100%;
             height: 100%;
-            border-radius: 16px;
-            border: 1.5px solid rgba(167, 139, 250, 0.55);
-            background: linear-gradient(
-                145deg,
-                rgba(28, 30, 48, 0.72),
-                rgba(11, 12, 20, 0.88)
-            );
-            box-shadow:
-                0 14px 34px rgba(0, 0, 0, 0.55),
-                inset 0 0 18px rgba(139, 92, 246, 0.22);
             transform-style: preserve-3d;
+            filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.65));
         }
-        .gp-phone-body::after {
-            content: "";
+        .gp-phone-face {
             position: absolute;
             inset: 0;
-            border-radius: 16px;
-            border: 1px solid rgba(182, 255, 59, 0.28);
-            transform: translateZ(-10px);
+            border-radius: 18px;
+            backface-visibility: hidden;
+            overflow: hidden;
         }
-        .gp-accent-lime .gp-phone-body {
-            border-color: rgba(182, 255, 59, 0.65);
-            box-shadow: 0 14px 36px rgba(182, 255, 59, 0.14);
+        .gp-phone-front {
+            transform: translateZ(5px);
         }
-        .gp-accent-cyan .gp-phone-body {
-            border-color: rgba(34, 211, 238, 0.62);
-            box-shadow: 0 14px 36px rgba(34, 211, 238, 0.14);
-        }
-        .gp-phone-notch {
-            position: absolute;
-            top: 8px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 26px;
-            height: 5px;
-            border-radius: 999px;
-            background: rgba(244, 244, 248, 0.35);
-        }
-        .gp-phone-screen {
-            position: absolute;
-            inset: 10px 6px;
-            border-radius: 10px;
-            background: linear-gradient(
-                160deg,
-                rgba(139, 92, 246, 0.26) 0%,
-                rgba(182, 255, 59, 0.16) 55%,
-                rgba(34, 211, 238, 0.20) 100%
-            );
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .gp-phone-cam {
-            position: absolute;
-            top: 16px;
-            right: 12px;
-            width: 14px;
-            height: 20px;
-            border-radius: 5px;
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            background: rgba(9, 9, 13, 0.65);
+        .gp-phone-back {
+            transform: rotateY(180deg) translateZ(5px);
         }
         .gp-phone-tag {
-            margin-top: 6px;
-            padding: 2px 7px;
+            margin-top: 7px;
+            padding: 2px 8px;
             border-radius: 6px;
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.62rem;
             font-weight: 600;
             text-align: center;
             color: #B6FF3B;
-            background: rgba(9, 9, 13, 0.78);
+            background: rgba(9, 9, 13, 0.82);
             border: 1px solid rgba(182, 255, 59, 0.42);
             white-space: nowrap;
         }
@@ -239,38 +259,38 @@ def inject_greyparrot_theme() -> None:
         @keyframes gpPhoneFloatA {
             0% {
                 transform: translate3d(-8vw, 18vh, -140px)
-                    rotateX(22deg) rotateY(-38deg) rotateZ(-10deg) scale(0.82);
+                    rotateX(22deg) rotateY(-38deg) rotateZ(-10deg) scale(0.84);
                 opacity: 0;
             }
-            12% { opacity: 0.34; }
+            12% { opacity: 0.42; }
             50% {
-                transform: translate3d(12vw, -8vh, 40px)
-                    rotateX(-16deg) rotateY(145deg) rotateZ(8deg) scale(1.0);
-                opacity: 0.38;
+                transform: translate3d(12vw, -8vh, 45px)
+                    rotateX(-16deg) rotateY(155deg) rotateZ(8deg) scale(1.0);
+                opacity: 0.46;
             }
-            88% { opacity: 0.30; }
+            88% { opacity: 0.36; }
             100% {
                 transform: translate3d(30vw, -28vh, -120px)
-                    rotateX(18deg) rotateY(320deg) rotateZ(-6deg) scale(0.80);
+                    rotateX(18deg) rotateY(335deg) rotateZ(-6deg) scale(0.82);
                 opacity: 0;
             }
         }
         @keyframes gpPhoneFloatB {
             0% {
                 transform: translate3d(14vw, 22vh, -120px)
-                    rotateX(-20deg) rotateY(35deg) rotateZ(12deg) scale(0.80);
+                    rotateX(-20deg) rotateY(35deg) rotateZ(12deg) scale(0.82);
                 opacity: 0;
             }
-            12% { opacity: 0.32; }
+            12% { opacity: 0.40; }
             50% {
                 transform: translate3d(-10vw, -6vh, 55px)
-                    rotateX(18deg) rotateY(-140deg) rotateZ(-10deg) scale(1.02);
-                opacity: 0.36;
+                    rotateX(18deg) rotateY(-150deg) rotateZ(-10deg) scale(1.02);
+                opacity: 0.44;
             }
-            88% { opacity: 0.28; }
+            88% { opacity: 0.34; }
             100% {
                 transform: translate3d(-26vw, -26vh, -130px)
-                    rotateX(-14deg) rotateY(-325deg) rotateZ(8deg) scale(0.82);
+                    rotateX(-14deg) rotateY(-335deg) rotateZ(8deg) scale(0.84);
                 opacity: 0;
             }
         }

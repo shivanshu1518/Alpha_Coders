@@ -8,3 +8,5 @@ tests/
 docs/
 slides/
 .DS_Store
+.taste-skill/
+.agents/
